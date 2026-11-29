@@ -172,6 +172,16 @@ func _update_threat() -> void:
 		if in_sanctuary() and active_threat.is_active():
 			active_threat.drive_off(elapsed, SkeletonThreat.Cause.SANCTUARY)
 			hut_repels += 1
+		if (
+			ranger.can_shoot(elapsed)
+			and active_threat.is_active()
+			and active_threat.phase != SkeletonThreat.Phase.APPROACH
+		):
+			ranger.shoot(elapsed)
+			active_threat.take_hit(elapsed, SkeletonThreat.Cause.RANGER)
+			
+			if active_threat.phase == SkeletonThreat.Phase.REPELLED:
+				ranger.kills += 1
 		if active_threat.update(elapsed):
 			fruit = maxi(fruit - 1, 0)
 			fruit_stolen += 1

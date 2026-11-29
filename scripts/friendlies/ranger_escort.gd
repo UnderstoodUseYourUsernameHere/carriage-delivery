@@ -1,23 +1,29 @@
 class_name RangerEscort
 extends RefCounted
 
-const MAX_INTERVENTIONS := 3
+const QUIVER := 6
+const SHOT_INTERVAL := 2.0
 
 var aboard := false
-var interventions_left := 0
-var rescues := 0
+var arrows := 0
+var shots := 0
+var kills := 0
+var last_shot_at := -INF
 
 func recruit() -> void:
 	if aboard:
 		return
 	
 	aboard = true
-	interventions_left = MAX_INTERVENTIONS
+	arrows = QUIVER
 
-func try_intervene() -> bool:
-	if not aboard or interventions_left <= 0:
-		return false
-	
-	interventions_left -= 1
-	rescues += 1
-	return true
+func can_shoot(now: float) -> bool:
+	return aboard and arrows > 0 and now - last_shot_at >= SHOT_INTERVAL
+
+func shoot(now: float) -> void:
+	arrows -= 1
+	shots += 1
+	last_shot_at = now
+
+func shot_age(now: float) -> float:
+	return now - last_shot_at

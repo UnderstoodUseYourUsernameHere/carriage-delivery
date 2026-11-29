@@ -113,6 +113,7 @@ func _present() -> void:
 func _refresh_hud() -> void:
 	var seat_text := "MAP - A/D to steer" if _seat == Seat.DRIVER else "CABIN"
 	var stage_text := _journey.stage_text()
+	var fleeing: SkeletonThreat = _journey.active_threat
 	
 	_status.text = seat_text \
 	+ "  |  " + stage_text \
@@ -134,11 +135,20 @@ func _refresh_hud() -> void:
 			_status.text += " |  Skeleton HP: %d/%d" % [enemy.hp, SkeletonThreat.MAX_HP]
 	
 	if _journey.ranger.aboard:
-		_status.text += "\n Ranger aboard!"
+		_status.text += "\n Ranger aboard! - Arrows: %d/%d" % [
+			_journey.ranger.arrows,
+			RangerEscort.QUIVER
+		]
+		if _journey.ranger.shot_age(_journey.elapsed) < 0.35:
+			_status.text += "  |  Thwip! The clackering bastard has been hit!"
+		elif _journey.ranger.arrows == 0:
+			_status.text += "  |  Woops, the old mans out of arrows!"
+	
+	if fleeing != null and fleeing.repelled_by == SkeletonThreat.Cause.RANGER:
+		_status.text += "\nThe old man shot a clackering idiot down!"
 	
 	if _journey.in_sanctuary():
 		_status.text += "\nThe rangers lantern keeps thieves at bay, youre safe for now."
-		var fleeing := _journey.active_threat
 		if fleeing != null and fleeing.repelled_by == SkeletonThreat.Cause.SANCTUARY:
 			_status.text += "\nThe rangers lantern has driven the clackerin' thieves back!"
 	
