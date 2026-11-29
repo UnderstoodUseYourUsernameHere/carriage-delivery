@@ -11,6 +11,7 @@ const STOLEN_DROP := 120.0
 @onready var _body: PlaceholderRect = $OutsideSlot/SkeletonBody
 @onready var _arm: PlaceholderRect = $InsideSlot/SkeletonArm
 @onready var _sword: Control = $Sword
+@onready var _ranger_shot: RangerShot = $RangerShot
 
 var sword_drawn := false
 
@@ -75,6 +76,13 @@ func present(journey: RoamJourney) -> void:
 			side * ARM_DISTANCE * (1.0 - reach_t),
 			0.0
 		)
+
+func present_ranger(journey: RoamJourney) -> void:
+	_ranger_shot.present(journey, enemy_center())
+
+func enemy_center() -> Vector2:
+	var world_point := _body.get_global_transform() * _body.placeholder_rect.get_center()
+	return get_global_transform().affine_inverse() * world_point
 
 func pick_up_sword_at(viewport_point: Vector2) -> bool:
 	if sword_drawn or not _sword.is_visible_in_tree():

@@ -99,6 +99,7 @@ func _present() -> void:
 	_fruit_pips.count = _journey.fruit
 	_compass.set_bearing(_journey.bearing_to_target())
 	_cabin_view.present(_journey)
+	_cabin_view.present_ranger(_journey)
 	_threat_warning.present(_journey.active_threat)
 	_ranger_stop.visible = _journey.is_at_ranger()
 	
