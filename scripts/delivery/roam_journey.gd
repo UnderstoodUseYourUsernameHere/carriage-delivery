@@ -2,6 +2,7 @@ class_name RoamJourney
 extends RefCounted
 
 enum Stage { TO_POST, TO_CHECKPOINT, TO_CIDERY, DONE }
+enum TravelState { ON_ROAD, AT_RANGER }
 
 const WORLD_BOUNDS := Rect2(-2048.0, -2048.0, 4096.0, 4096.0)
 const PLAYABLE_BOUNDS := Rect2(-1808.0, -1808.0, 3616.0, 3616.0)
@@ -14,6 +15,7 @@ const POST_FRUIT := 5
 const FOG_CELL := 128.0
 const REVEAL_RADIUS := 320.0
 const FIRST_ATTACK_DELAY := 4.0
+const HUT_DEPARTURE_DELAY := 5.0
 const ATTACK_INTERVAL_MIN := 7.0
 const ATTACK_INTERVAL_MAX := 11.0
 const SWING_RECOVERY := 0.35
@@ -25,10 +27,13 @@ var position := Vector2.ZERO
 var heading := -PI / 2.0
 var fruit := 0
 var stage : Stage = Stage.TO_POST
+var travel_state: TravelState = TravelState.ON_ROAD
+
 var waypoints: Array[Vector2] = []
 var revealed_cells: Dictionary = {}
 var active_threat: SkeletonThreat
 var next_attack_at := INF
+var _ranger_cover_until := 0.0
 var swing_recovery := 0.0
 var last_swing_flank := SkeletonThreat.Flank.LEFT
 var last_swing_hit := false
@@ -50,7 +55,7 @@ func _init(seed_value: int = -1) -> void:
 	_reveal_around_position()
 
 func step(delta: float, steer: float) -> void:
-	if has_arrived() or delta <= 0.0:
+	if has_arrived() or is_at_ranger() or delta <= 0.0:
 		return
 	
 	elapsed += delta
@@ -89,6 +94,9 @@ func bearing_to_target() -> float:
 	return wrapf((target_position() - position).angle() - heading, -PI, PI)
 
 func stage_text() -> String:
+	if is_at_ranger():
+		return "Stopped at the rangers' hut!"
+	
 	match stage:
 		Stage.TO_POST: return "Find the post!"
 		Stage.TO_CHECKPOINT: return "Reach the rangers' hut!"
@@ -133,7 +141,9 @@ func _check_current_objective() -> void:
 			stage = Stage.TO_CHECKPOINT
 			next_attack_at = elapsed + FIRST_ATTACK_DELAY
 		Stage.TO_CHECKPOINT:
-			stage = Stage.TO_CIDERY
+			travel_state = TravelState.AT_RANGER
+			active_threat = null
+			next_attack_at = INF
 		Stage.TO_CIDERY:
 			stage = Stage.DONE
 			active_threat = null
@@ -151,7 +161,7 @@ func _reveal_around_position() -> void:
 				revealed_cells[cell] = true
 
 func _update_threat() -> void:
-	if has_arrived():
+	if has_arrived() or is_at_ranger():
 		active_threat = null
 		return
 	
@@ -213,7 +223,7 @@ func try_swing(flank: int) -> bool:
 	return true
 
 func try_attack(on_enemy: bool) -> bool:
-	if has_arrived() or swing_recovery > 0.0:
+	if has_arrived() or is_at_ranger() or swing_recovery > 0.0:
 		return false
 	
 	if active_threat == null or not active_threat.is_active():
@@ -230,3 +240,15 @@ func try_attack(on_enemy: bool) -> bool:
 		misses += 1
 	
 	return true
+
+func is_at_ranger() -> bool:
+	return travel_state == TravelState.AT_RANGER
+
+func leave_ranger() -> bool:
+	if not is_at_ranger() or has_arrived():
+		return false
+	
+	stage = Stage.TO_CIDERY
+	travel_state = TravelState.ON_ROAD
+	next_attack_at = elapsed + HUT_DEPARTURE_DELAY if fruit > 0 else INF
+	return true 

@@ -8,6 +8,9 @@ var _journey: RoamJourney
 @onready var _driver_view: Control = $Overlay/DriverView
 @onready var _status: Label = $Overlay/Status
 
+@onready var _ranger_stop: ColorRect = $Overlay/RangerStop
+@onready var _ranger_leave: Button = $Overlay/RangerStop/Center/Rows/Leave
+
 @onready var _results: ColorRect = $Overlay/Results
 @onready var _result_stats: Label = $Overlay/Results/Center/Rows/Stats
 @onready var _retry: Button = $Overlay/Results/Center/Rows/Retry
@@ -25,6 +28,7 @@ func _ready() -> void:
 	
 	take_reins.pressed.connect(_set_seat.bind(Seat.DRIVER))
 	return_to_cabin.pressed.connect(_set_seat.bind(Seat.CABIN))
+	_ranger_leave.pressed.connect(_depart_ranger)
 	_retry.pressed.connect(_restart	)
 	
 	_restart()
@@ -43,7 +47,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	
-	if _seat != Seat.CABIN or _journey.has_arrived():
+	if _seat != Seat.CABIN or _journey.has_arrived() or _journey.is_at_ranger():
 		return
 	
 	var click := event as InputEventMouseButton
@@ -74,6 +78,8 @@ func _restart() -> void:
 	_set_seat(Seat.CABIN)
 
 func _set_seat(next_seat: Seat) -> void:
+	if _journey.is_at_ranger() or _journey.has_arrived():
+		return
 	_cabin_view.stow_sword()
 	_seat = next_seat
 	
@@ -92,6 +98,10 @@ func _present() -> void:
 	_compass.set_bearing(_journey.bearing_to_target())
 	_cabin_view.present(_journey)
 	_threat_warning.present(_journey.active_threat)
+	_ranger_stop.visible = _journey.is_at_ranger()
+	
+	if _journey.is_at_ranger():
+		_cabin_view.stow_sword()
 	if _journey.has_arrived():
 		_cabin_view.stow_sword()
 		if not _results.visible:
@@ -148,3 +158,7 @@ func _show_results() -> void:
 	
 	_result_stats.text = "\n".join(lines)
 	_results.show()
+
+func _depart_ranger() -> void:
+	if _journey.leave_ranger():
+		_present()
