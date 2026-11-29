@@ -29,6 +29,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.18431373, 0.2901961, 0.2, 1)
 script = ExtResource("1_vdcu5")
+vanishing_point = null
 
 [node name="OutsideSlot" type="Control" parent="." unique_id=1015463299]
 layout_mode = 1

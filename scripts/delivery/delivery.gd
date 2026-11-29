@@ -93,8 +93,7 @@ func _set_seat(next_seat: Seat) -> void:
 
 func _present() -> void:
 	_map.present(_journey)
-	_windows.set_road_distance(_journey.odometer)
-	_windows.set_heading(_journey.heading)
+	_windows.present(_journey)
 	_wagon_skin.set_road_distance(_journey.odometer)
 	_fruit_pips.count = _journey.fruit
 	_compass.set_bearing(_journey.bearing_to_target())
