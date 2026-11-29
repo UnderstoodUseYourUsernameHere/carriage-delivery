@@ -17,6 +17,13 @@ const FADE_BAND := 220.0
 
 const KIND_TREE := 0
 const KIND_STONE := 1
+const KIND_LANDMARK := 2
+const LANDMARK_DISTANCE := 2400.0
+const WOOD_DARK := Color("#49372f")
+const WOOD := Color("#8a6f5e")
+const WOOD_LIGHT := Color("#ae9279")
+const LAMP := Color("#ffd166")
+const FLAG := Color("#8c3a52")
 
 @export var vanishing_point := Vector2(0.50, 0.43):
 	set(value):
@@ -42,7 +49,7 @@ func _draw() -> void:
 	
 	var origin: Vector2 = _journey.position
 	var facing := -_journey.heading
-	var bob := sin(_journey.odometer / 26.0) * 2.5
+	var bob := 0.0
 	
 	var queue: Array = []
 	_gather_scenery(queue, eye, origin, facing, bob)
@@ -55,6 +62,8 @@ func _draw() -> void:
 				_draw_tree(item[2], item[3], item[0], item[4])
 			KIND_STONE:
 				_draw_stone(item[2], item[3], item[0])
+			KIND_LANDMARK:
+				_draw_landmark(item[2], item[3], item[4])
 
 func _gather_scenery(
 	queue: Array,
@@ -101,6 +110,27 @@ func _gather_scenery(
 			k,
 			index
 		])
+	for index in _journey.waypoints.size():
+		var point: Vector2 = _journey.waypoints[index]
+		if not _journey.is_revealed(point):
+			continue
+		
+		var rel := (point - origin).rotated(facing)
+		if rel.x < NEAR_CLIP or rel.x > LANDMARK_DISTANCE:
+			continue
+		
+		var k := FOCAL / rel.x
+		var screen_x := eye.x + rel.y * k
+		if screen_x < -260.0 or screen_x > size.x + 260.0:
+			continue
+		
+		queue.append([
+			rel.x,
+			KIND_LANDMARK,
+			Vector2(screen_x, eye.y + EYE_HEIGHT * k + bob),
+			k,
+			index,
+		])
 
 func _draw_tree(foot: Vector2, k: float, depth: float, index: int) -> void:
 	var layout := _journey.layout
@@ -129,3 +159,56 @@ func _draw_stone(foot: Vector2, k: float, depth: float) -> void:
 	var tint := STONE
 	tint.a = clampf((STONE_DISTANCE - depth) / 160.0, 0.0, 1.0)
 	draw_circle(foot, maxf(1.0, 5.0 * k), tint)
+
+func _draw_landmark(foot: Vector2, k: float, index: int) -> void:
+	var w := 150.0 * k
+	var h := 120.0 * k
+	var active := index == int(_journey.stage)
+	
+	if active:
+		draw_circle(
+			foot - Vector2(0.0, h * 0.55),
+			maxf(h * 1.1, 14.0),
+			Color(1.0, 0.72, 0.28, 0.10)
+		)
+	
+	match index:
+		0:
+			draw_rect(Rect2(foot.x - w * 0.34, foot.y - h * 0.42, w * 0.6, h * 0.42), WOOD_DARK)
+			draw_line(
+				foot + Vector2(w * 0.4, 0.0),
+				foot + Vector2(w * 0.4, -h * 0.95),
+				WOOD, maxf(1.0, 7.0 * k), true
+			)
+			draw_rect(Rect2(foot.x + w * 0.16, foot.y - h * 1.1, w * 0.46, h * 0.22), WOOD_LIGHT)
+		1:
+			draw_rect(Rect2(foot.x - w * 0.42, foot.y - h * 0.72, w * 0.84, h * 0.72), WOOD_DARK)
+			draw_colored_polygon(PackedVector2Array([
+				foot + Vector2(-w * 0.52, -h * 0.70),
+				foot + Vector2(0.0, -h * 1.12),
+				foot + Vector2(w * 0.52, -h * 0.70),
+			]), WOOD)
+			var lamp := foot + Vector2(w * 0.40, -h * 0.80)
+			draw_circle(lamp, maxf(h * 0.22, 4.0), Color(1.0, 0.72, 0.28, 0.22))
+			draw_circle(lamp, maxf(h * 0.07, 1.5), LAMP)
+		2:
+			draw_rect(Rect2(foot.x - w * 0.55, foot.y - h * 0.95, w * 1.1, h * 0.95), WOOD_DARK)
+			draw_rect(Rect2(foot.x - w * 0.46, foot.y - h * 0.86, w * 0.92, h * 0.78), WOOD)
+			draw_rect(Rect2(foot.x - w * 0.62, foot.y - h * 1.08, w * 1.24, h * 0.16), WOOD_LIGHT)
+			draw_colored_polygon(PackedVector2Array([
+				foot + Vector2(-w * 0.1, -h * 1.1),
+				foot + Vector2(w * 0.34, -h * 1.22),
+				foot + Vector2(-w * 0.1, -h * 1.34),
+			]), FLAG)
+	if active:
+		_draw_landmark_tag(foot, h, index)
+
+func _draw_landmark_tag(foot: Vector2, h: float, index: int) -> void:
+	var names := ["The post", "Rangers' hut", "Ratticus' hut", "Ratticus' cidery"]
+	var label: String = names[index]
+	var font := ThemeDB.fallback_font
+	var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	var at := foot - Vector2(width * 0.5, h * 1.25 + 14.0)
+	
+	draw_rect(Rect2(at - Vector2(6.0, 13.0), Vector2(width + 12.0, 19.0)), Color(0.07, 0.1, 0.09, 0.6))
+	draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, LAMP)
