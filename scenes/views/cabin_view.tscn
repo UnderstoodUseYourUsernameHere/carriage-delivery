@@ -49,7 +49,7 @@ grow_vertical = 2
 pivot_offset = Vector2(480, 270)
 mouse_filter = 2
 script = ExtResource("1_iee7j")
-placeholder_rect = Rect2(40, 190, 120, 240)
+placeholder_rect = Rect2(40, 190, 120, 135)
 placeholder_color = Color(0.84705883, 0.8235294, 0.7607843, 1)
 placeholder_label = "SKELETON "
 

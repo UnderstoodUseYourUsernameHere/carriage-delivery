@@ -38,28 +38,37 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	
-	if _seat != Seat.CABIN:
+	if _seat != Seat.CABIN or _journey.has_arrived():
 		return
 	
-	var accepted := false
+	var click := event as InputEventMouseButton
+	if click == null or not click.pressed or click.canceled:
+		return
 	
-	if event.is_action_pressed(&"swing_left"):
-		accepted = _journey.try_swing(SkeletonThreat.Flank.LEFT)
-	elif event.is_action_pressed(&"swing_right"):
-		accepted = _journey.try_swing(SkeletonThreat.Flank.RIGHT)
-	
-	if not accepted:
+	if click.button_index == MOUSE_BUTTON_RIGHT:
+		if not _cabin_view.sword_drawn:
+			return
+		
+		_cabin_view.stow_sword()
+	elif click.button_index == MOUSE_BUTTON_LEFT:
+		if not _cabin_view.sword_drawn:
+			if not _cabin_view.pick_up_sword_at(click.position):
+				return
+		else:
+			_journey.try_attack(_cabin_view.enemy_at(click.position))
+	else:
 		return
 	
 	_present()
-	get_viewport().set_input_as_handled() 
+	get_viewport().set_input_as_handled()
 
-func _restart():
+func _restart() -> void:
 	_journey = RoamJourney.new()
 	_map.begin_run(_journey)
 	_set_seat(Seat.CABIN)
 
 func _set_seat(next_seat: Seat) -> void:
+	_cabin_view.stow_sword()
 	_seat = next_seat
 	
 	_cabin_view.visible = _seat == Seat.CABIN
@@ -77,6 +86,8 @@ func _present() -> void:
 	_compass.set_bearing(_journey.bearing_to_target())
 	_cabin_view.present(_journey)
 	_threat_warning.present(_journey.active_threat)
+	if _journey.has_arrived():
+		_cabin_view.stow_sword()
 	_refresh_hud()
 
 func _refresh_hud() -> void:
@@ -89,16 +100,18 @@ func _refresh_hud() -> void:
 	+ "  |  Target " + str(int(_journey.distance_to_target())) + " away" \
 	+ "  |  R: restart!"
 	
-	if _seat == Seat.CABIN:
-		var sword_text := "ready"
-		
-		if _journey.swing_recovery > 0.0:
-			sword_text = "recovering"
-		
-		if _journey.swing_age() < 0.4:
-			sword_text += " - HIT" if _journey.last_swing_hit else " - miss"
-		
-		_status.text += "\nQ/E swing left/right  |  Sword: " + sword_text
+	if _seat == Seat.CABIN and not _journey.has_arrived():
+		if _cabin_view.sword_drawn:
+			_status.text += "\nClick skeleton to attack!  |  Right click to stow your sword."
+			if _journey.swing_recovery > 0.0:
+				_status.text += " recovering"
+			if _journey.swing_age() < 0.25:
+				_status.text += " |  HIT" if _journey.last_swing_hit else " |  MISS"
+		else:
+			_status.text += "\nClick the sword on the right to pick it up!"
+		var enemy := _journey.active_threat
+		if enemy != null and enemy.is_active():
+			_status.text += " |  Skeleton HP: %d/%d" % [enemy.hp, SkeletonThreat.MAX_HP]
 	
 	if _journey.active_threat != null:
 		_status.text += (

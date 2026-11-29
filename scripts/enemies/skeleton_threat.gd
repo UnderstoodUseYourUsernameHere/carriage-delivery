@@ -6,13 +6,16 @@ enum Phase { APPROACH, GRAB, REACH, REPELLED, STOLEN }
 
 const APPROACH_SECONDS := 2.2
 const GRAB_SECONDS := 1.4
-const REACH_SECONDS := 1.3
+const REACH_SECONDS := 3.0
 const EXIT_SECONDS := 0.5
+const MAX_HP := 3
 
 var flank: Flank
 var started_at: float 
 var phase: Phase = Phase.APPROACH
 var resolved_at := -1.0
+var hp := MAX_HP
+var last_hit_at := -INF
 
 func _init(p_flank: Flank, p_started_at: float) -> void:
 	flank = p_flank
@@ -80,13 +83,18 @@ func exit_progress(now: float) -> float:
 		1.0
 	)
 
-func repel(now: float) -> bool:
-	if phase != Phase.REACH:
+func take_hit(now: float) -> bool:
+	if is_resolved() or now < started_at or now >= steal_at():
 		return false
 	
-	phase = Phase.REPELLED
-	resolved_at = now
-	return true
+	hp -= 1
+	last_hit_at = now
+	
+	if hp == 0:
+		phase = Phase.REPELLED
+		resolved_at = now
+	
+	return true 
 
 func flank_text() -> String:
 	return "LEFT" if flank == Flank.LEFT else "RIGHT"

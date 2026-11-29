@@ -16,7 +16,7 @@ const REVEAL_RADIUS := 320.0
 const FIRST_ATTACK_DELAY := 4.0
 const ATTACK_INTERVAL_MIN := 7.0
 const ATTACK_INTERVAL_MAX := 11.0
-const SWING_RECOVERY := 1.5
+const SWING_RECOVERY := 0.35
 
 var run_seed := 0
 var elapsed := 0.0
@@ -32,6 +32,10 @@ var next_attack_at := INF
 var swing_recovery := 0.0
 var last_swing_flank := SkeletonThreat.Flank.LEFT
 var last_swing_hit := false
+var hits := 0
+var misses := 0
+var thieves_repelled := 0
+var fruit_stolen := 0
 var _threat_rng := RandomNumberGenerator.new()
 
 func _init(seed_value: int = -1) -> void:
@@ -154,6 +158,7 @@ func _update_threat() -> void:
 	if active_threat != null:
 		if active_threat.update(elapsed):
 			fruit = maxi(fruit - 1, 0)
+			fruit_stolen += 1
 		
 		if not active_threat.is_visible_at(elapsed):
 			active_threat = null
@@ -204,5 +209,24 @@ func try_swing(flank: int) -> bool:
 	if active_threat.flank != flank:
 		return true
 	
-	last_swing_hit = active_threat.repel(elapsed)
+	last_swing_hit = active_threat.take_hit(elapsed)
+	return true
+
+func try_attack(on_enemy: bool) -> bool:
+	if has_arrived() or swing_recovery > 0.0:
+		return false
+	
+	if active_threat == null or not active_threat.is_active():
+		return false
+	
+	swing_recovery = SWING_RECOVERY
+	last_swing_hit = on_enemy and active_threat.take_hit(elapsed)
+	
+	if last_swing_hit:
+		hits += 1
+		if active_threat.phase == SkeletonThreat.Phase.REPELLED:
+			thieves_repelled += 1
+	else:
+		misses += 1
+	
 	return true
