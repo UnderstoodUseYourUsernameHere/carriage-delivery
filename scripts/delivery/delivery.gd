@@ -8,6 +8,10 @@ var _journey: RoamJourney
 @onready var _driver_view: Control = $Overlay/DriverView
 @onready var _status: Label = $Overlay/Status
 
+@onready var _results: ColorRect = $Overlay/Results
+@onready var _result_stats: Label = $Overlay/Results/Center/Rows/Stats
+@onready var _retry: Button = $Overlay/Results/Center/Rows/Retry
+
 @onready var _windows: CabinWindows = $Overlay/CabinView/WindowBackdrop
 @onready var _wagon_skin: LanternWagon = $Overlay/CabinView/CabinArt
 @onready var _fruit_pips: FruitPips = $Overlay/CabinView/FruitPips
@@ -21,6 +25,7 @@ func _ready() -> void:
 	
 	take_reins.pressed.connect(_set_seat.bind(Seat.DRIVER))
 	return_to_cabin.pressed.connect(_set_seat.bind(Seat.CABIN))
+	_retry.pressed.connect(_restart	)
 	
 	_restart()
 
@@ -63,6 +68,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _restart() -> void:
+	_results.hide()
 	_journey = RoamJourney.new()
 	_map.begin_run(_journey)
 	_set_seat(Seat.CABIN)
@@ -88,6 +94,8 @@ func _present() -> void:
 	_threat_warning.present(_journey.active_threat)
 	if _journey.has_arrived():
 		_cabin_view.stow_sword()
+		if not _results.visible:
+			_show_results()
 	_refresh_hud()
 
 func _refresh_hud() -> void:
@@ -127,3 +135,16 @@ func _refresh_hud() -> void:
 			+ str(_journey.fruit)
 			+ " dragon fruit to Ratticus!"
 		)
+
+func _show_results() -> void:
+	var lines := PackedStringArray([
+		"Dragon fruit delivered: %d/%d" % [_journey.fruit, RoamJourney.POST_FRUIT],
+		"Time on the road: %.1f s" % _journey.elapsed,
+		"Thieves driven off: " + str(_journey.thieves_repelled),
+		"Sword hits: " + str(_journey.hits),
+		"Misses: " + str(_journey.misses),
+		"Fruit stolen: " + str(_journey.fruit_stolen)
+	])
+	
+	_result_stats.text = "\n".join(lines)
+	_results.show()
