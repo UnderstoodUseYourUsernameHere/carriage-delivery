@@ -16,13 +16,7 @@ func _ready() -> void:
 	_camera.make_current()
 
 func begin_run(journey: RoamJourney) -> void:
-	var clearings := PackedVector2Array()
-	clearings.append(Vector2.ZERO)
-	
-	for waypoint in journey.waypoints:
-		clearings.append(waypoint)
-	
-	_forest.begin_run(journey.run_seed, clearings)
+	_forest.begin_run(journey.layout)
 	for index in range(_landmarks.size()):
 		_landmarks[index].position = journey.waypoints[index]
 	_fog.begin_run(journey)

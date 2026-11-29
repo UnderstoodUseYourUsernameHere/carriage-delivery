@@ -134,11 +134,12 @@ script = ExtResource("8_kigcq")
 
 [node name="Sword" type="TextureRect" parent="." unique_id=965781021]
 layout_mode = 1
-offset_left = 888.0
-offset_top = 349.0
-offset_right = 912.0
-offset_bottom = 461.0
+offset_left = 877.0
+offset_top = 344.99997
+offset_right = 901.0
+offset_bottom = 456.99997
 rotation = -1.1868238
+scale = Vector2(1.695, 1.695)
 pivot_offset = Vector2(12, 92)
 mouse_filter = 2
 stretch_mode = 5

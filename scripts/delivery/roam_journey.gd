@@ -33,6 +33,7 @@ var travel_state: TravelState = TravelState.ON_ROAD
 var ranger := RangerEscort.new()
 
 var waypoints: Array[Vector2] = []
+var layout: WorldLayout
 var revealed_cells: Dictionary = {}
 var active_threat: SkeletonThreat
 var next_attack_at := INF
@@ -55,6 +56,13 @@ func _init(seed_value: int = -1) -> void:
 	run_seed = rng.seed
 	_threat_rng.seed = run_seed + 9001
 	_generate_waypoints(rng)
+	
+	var clearings := PackedVector2Array()
+	clearings.append(Vector2.ZERO)
+	for waypoint in waypoints:
+		clearings.append(waypoint)
+	
+	layout = WorldLayout.new(run_seed, WORLD_BOUNDS, clearings)
 	_reveal_around_position()
 
 func step(delta: float, steer: float) -> void:
@@ -279,3 +287,9 @@ func in_sanctuary() -> bool:
 		return false
 	
 	return position.distance_to(waypoints[1]) <= SANCTUARY_RADIUS
+
+func is_revealed(point: Vector2) -> bool:
+	return revealed_cells.has(Vector2i(
+		floori(point.x / FOG_CELL),
+		floori(point.y / FOG_CELL)
+	))
