@@ -18,7 +18,7 @@ const FADE_BAND := 220.0
 const KIND_TREE := 0
 const KIND_STONE := 1
 const KIND_LANDMARK := 2
-const LANDMARK_DISTANCE := 2400.0
+const LANDMARK_DISTANCE := 3400.0
 const WOOD_DARK := Color("#49372f")
 const WOOD := Color("#8a6f5e")
 const WOOD_LIGHT := Color("#ae9279")
@@ -73,38 +73,56 @@ func _gather_scenery(
 	bob: float
 ) -> void:
 	var layout := _journey.layout
+	var cos_f := cos(facing)
+	var sin_f := sin(facing)
 	
 	for index in layout.tree_positions.size():
-		var rel := (layout.tree_positions[index] - origin).rotated(facing)
-		if rel.x < NEAR_CLIP or rel.x > VIEW_DISTANCE:
+		var p := layout.tree_positions[index]
+		var dx := p.x - origin.x
+		if absf(dx) > VIEW_DISTANCE:
+			continue
+		var dy := p.y - origin.y
+		if absf(dy) > VIEW_DISTANCE:
 			continue
 		
-		var k := FOCAL / rel.x
-		var screen_x := eye.x + rel.y * k
+		var rel_x :=  dx * cos_f - dy * sin_f
+		if rel_x < NEAR_CLIP or rel_x > VIEW_DISTANCE:
+			continue
+		var rel_y := dx * sin_f + dy * cos_f
+		
+		var k := FOCAL / rel_x
+		var screen_x := eye.x + rel_y * k
 		var half := layout.tree_radii[index] * k * 1.4
 		if screen_x + half < -60.0 or screen_x - half > size.x + 60.0:
 			continue
-		
 		queue.append([
-			rel.x,
+			rel_x,
 			KIND_TREE,
 			Vector2(screen_x, eye.y + EYE_HEIGHT * k + bob),
-			k,
-			index,
+			k, 
+			index
 		])
 	
 	for index in layout.stone_positions.size():
-		var rel := (layout.stone_positions[index] - origin).rotated(facing)
-		if rel.x < NEAR_CLIP or rel.x > STONE_DISTANCE:
+		var p := layout.stone_positions[index]
+		var dx := p.x - origin.x
+		if absf(dx) > STONE_DISTANCE:
 			continue
+		var dy := p.y - origin.y
+		if absf(dy) > STONE_DISTANCE:
+			continue
+		var rel_x := dx * cos_f - dy * sin_f
+		if rel_x < NEAR_CLIP or rel_x > STONE_DISTANCE:
+			continue
+		var rel_y := dx * sin_f + dy * cos_f
 		
-		var k := FOCAL / rel.x
-		var screen_x := eye.x + rel.y * k
+		var k := FOCAL / rel_x
+		var screen_x := eye.x + rel_y * k
 		if screen_x < -40.0 or screen_x > size.x + 40.0:
 			continue
 		
 		queue.append([
-			rel.x,
+			rel_x,
 			KIND_STONE,
 			Vector2(screen_x, eye.y + EYE_HEIGHT * k + bob),
 			k,
@@ -129,8 +147,9 @@ func _gather_scenery(
 			KIND_LANDMARK,
 			Vector2(screen_x, eye.y + EYE_HEIGHT * k + bob),
 			k,
-			index,
+			index
 		])
+		
 
 func _draw_tree(foot: Vector2, k: float, depth: float, index: int) -> void:
 	var layout := _journey.layout
@@ -204,7 +223,7 @@ func _draw_landmark(foot: Vector2, k: float, index: int) -> void:
 		_draw_landmark_tag(foot, h, index)
 
 func _draw_landmark_tag(foot: Vector2, h: float, index: int) -> void:
-	var names := ["The post", "Rangers' hut", "Ratticus' hut", "Ratticus' cidery"]
+	var names := ["The post", "Rangers' hut", "Ratticus' cidery"]
 	var label: String = names[index]
 	var font := ThemeDB.fallback_font
 	var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x

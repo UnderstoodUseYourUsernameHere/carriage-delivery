@@ -1,11 +1,13 @@
 class_name ForestBlockout
 extends Node2D
 
+const DEEP_FOREST := Color("#1b2d20")
+const TRANSITION := Color("#253d29")
 const GROUND := Color("#2f4a33")
 const TREE_DARK := Color("#1d3322")
 const TREE_LIGHT := Color("#29422e")
 const STONE := Color("#a39a88")
-const BORDER := Color("#1a2a1e")
+
 
 var _layout: WorldLayout
 
@@ -18,6 +20,8 @@ func _draw() -> void:
 	draw_rect(world, GROUND)
 	
 	if _layout != null:
+		draw_colored_polygon(_layout.border_polygon(96, -120.0), TRANSITION)
+		draw_colored_polygon(_layout.border_polygon(96, 80.0), GROUND)
 		for index in _layout.tree_positions.size():
 			var point := _layout.tree_positions[index]
 			var radius := _layout.tree_radii[index]
@@ -31,4 +35,3 @@ func _draw() -> void:
 			)
 		for point in _layout.stone_positions:
 			draw_circle(point, 3.5, STONE)
-	draw_rect(world, BORDER, false, 38.0)

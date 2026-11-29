@@ -4,12 +4,14 @@ extends RefCounted
 enum Stage { TO_POST, TO_CHECKPOINT, TO_CIDERY, DONE }
 enum TravelState { ON_ROAD, AT_RANGER }
 
-const WORLD_BOUNDS := Rect2(-2048.0, -2048.0, 4096.0, 4096.0)
-const PLAYABLE_BOUNDS := Rect2(-1808.0, -1808.0, 3616.0, 3616.0)
-
+const WORLD_BOUNDS := Rect2(-3072.0, -3072.0, 6144.0, 6144.0)
+const WAYPOINT_MAX_RADIUS := 1800.0
+const BORDER_TURN_BAND := 320.0
+const BORDER_TURN_RATE := 2.8
 const CRUISE_SPEED := 150.0
 const TURN_RATE := 1.55
-const OBJECTIVE_MIN_GAP := 1000.0
+const OBJECTIVE_MIN_GAP := 1150.0
+
 const ARRIVAL_RADIUS := 80.0
 const POST_FRUIT := 5
 const FOG_CELL := 128.0
@@ -73,10 +75,15 @@ func step(delta: float, steer: float) -> void:
 	swing_recovery = move_toward(swing_recovery, 0.0, delta)
 	steer = clampf(steer, -1.0, 1.0)
 	heading = wrapf(heading + steer * TURN_RATE * delta, -PI, PI)
+	heading = _apply_border_steering(heading, delta)
 	
 	var before := position
 	var proposed := position + Vector2.RIGHT.rotated(heading) * CRUISE_SPEED * delta
-	position = proposed.clamp(PLAYABLE_BOUNDS.position, PLAYABLE_BOUNDS.end)
+	if layout != null:
+		var max_r := layout.border_radius_at(proposed.angle() + 90.0)
+		if proposed.length() > max_r:
+			proposed = proposed.normalized() * max_r
+	position = proposed 
 	
 	var distance_moved := before.distance_to(position)
 	odometer += distance_moved
@@ -117,15 +124,13 @@ func stage_text() -> String:
 func _generate_waypoints(rng: RandomNumberGenerator) -> void:
 	waypoints.clear()
 	var reserved: Array[Vector2] = [Vector2.ZERO]
-	var area := WORLD_BOUNDS.grow(-248.0)
 	
 	for _index in range(3):
 		var found := false
 		for _attempt in range(512):
-			var candidate := Vector2(
-				rng.randf_range(area.position.x, area.end.x),
-				rng.randf_range(area.position.y, area.end.y)
-			)
+			var angle := rng.randf() * TAU
+			var dist := sqrt(rng.randf() * WAYPOINT_MAX_RADIUS)
+			var candidate := Vector2.from_angle(angle) * dist
 			var far_enough := true
 			for existing in reserved:
 				if candidate.distance_to(existing) < OBJECTIVE_MIN_GAP:
@@ -137,7 +142,7 @@ func _generate_waypoints(rng: RandomNumberGenerator) -> void:
 				found = true
 				break
 		if not found:
-			waypoints = [Vector2(1200.0, 0.0), Vector2(-600.0, 1040.0), Vector2(-600.0, -1040.0)]
+			waypoints = [Vector2(1400.0, 0.0), Vector2(-700.0, 1212.0), Vector2(-700.0, -1212.0)]
 			return
 
 func _check_current_objective() -> void:
@@ -293,3 +298,17 @@ func is_revealed(point: Vector2) -> bool:
 		floori(point.x / FOG_CELL),
 		floori(point.y / FOG_CELL)
 	))
+
+func _apply_border_steering(current_heading: float, delta: float) -> float:
+	if layout == null:
+		return current_heading
+	
+	var dist := layout.signed_border_distance(position)
+	if dist <= -BORDER_TURN_BAND:
+		return current_heading
+	
+	var t := clampf((dist + BORDER_TURN_BAND) / BORDER_TURN_BAND, 0.0, 1.5)                            
+	var inward := (-position).angle()
+	var turn := wrapf(inward - current_heading, -PI, PI)
+	var max_step := BORDER_TURN_RATE * t * t * delta
+	return wrapf(current_heading + clampf(turn, -max_step, max_step), -PI, PI)

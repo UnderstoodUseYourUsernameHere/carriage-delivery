@@ -37,7 +37,7 @@ placeholder_label = "CART"
 [node name="MapCamera" type="Camera2D" parent="." unique_id=1839670378]
 position = Vector2(191.60011, -30.36219)
 rotation = -0.23860933
-limit_left = -2048
-limit_top = -2048
-limit_right = 2048
-limit_bottom = 2048
+limit_left = -3072
+limit_top = -3072
+limit_right = 3072
+limit_bottom = 3072
