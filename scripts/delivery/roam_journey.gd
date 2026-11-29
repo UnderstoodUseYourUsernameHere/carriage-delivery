@@ -16,6 +16,8 @@ const FOG_CELL := 128.0
 const REVEAL_RADIUS := 320.0
 const FIRST_ATTACK_DELAY := 4.0
 const HUT_DEPARTURE_DELAY := 5.0
+const SANCTUARY_RADIUS := 360.0
+const SANCTUARY_EXIT_GRACE := 2.0
 const ATTACK_INTERVAL_MIN := 7.0
 const ATTACK_INTERVAL_MAX := 11.0
 const SWING_RECOVERY := 0.35
@@ -28,12 +30,13 @@ var heading := -PI / 2.0
 var fruit := 0
 var stage : Stage = Stage.TO_POST
 var travel_state: TravelState = TravelState.ON_ROAD
+var ranger := RangerEscort.new()
 
 var waypoints: Array[Vector2] = []
 var revealed_cells: Dictionary = {}
 var active_threat: SkeletonThreat
 var next_attack_at := INF
-var _ranger_cover_until := 0.0
+var hut_repels := 0
 var swing_recovery := 0.0
 var last_swing_flank := SkeletonThreat.Flank.LEFT
 var last_swing_hit := false
@@ -166,6 +169,9 @@ func _update_threat() -> void:
 		return
 	
 	if active_threat != null:
+		if in_sanctuary() and active_threat.is_active():
+			active_threat.drive_off(elapsed, SkeletonThreat.Cause.SANCTUARY)
+			hut_repels += 1
 		if active_threat.update(elapsed):
 			fruit = maxi(fruit - 1, 0)
 			fruit_stolen += 1
@@ -180,6 +186,10 @@ func _update_threat() -> void:
 		return
 	
 	if stage not in [Stage.TO_CHECKPOINT, Stage.TO_CIDERY]:
+		return
+	
+	if in_sanctuary():
+		next_attack_at = maxf(next_attack_at, elapsed + SANCTUARY_EXIT_GRACE)
 		return
 	
 	if elapsed < next_attack_at:
@@ -244,11 +254,18 @@ func try_attack(on_enemy: bool) -> bool:
 func is_at_ranger() -> bool:
 	return travel_state == TravelState.AT_RANGER
 
-func leave_ranger() -> bool:
+func leave_ranger(take_escort: bool = false) -> bool:
 	if not is_at_ranger() or has_arrived():
 		return false
-	
+	if take_escort:
+		ranger.recruit()
 	stage = Stage.TO_CIDERY
 	travel_state = TravelState.ON_ROAD
 	next_attack_at = elapsed + HUT_DEPARTURE_DELAY if fruit > 0 else INF
 	return true 
+
+func in_sanctuary() -> bool:
+	if waypoints.size() < 2 or has_arrived():
+		return false
+	
+	return position.distance_to(waypoints[1]) <= SANCTUARY_RADIUS

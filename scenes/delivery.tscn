@@ -89,14 +89,20 @@ horizontal_alignment = 1
 [node name="Description" type="Label" parent="Overlay/RangerStop/Center/Rows" unique_id=287823132]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("5_maujb")
-text = "The night grows heavy, but the Ranger has already driven away your pursuers, leave whenever youre ready!"
+text = "The night grows heavy, but the Ranger has already driven away your pursuers, leave whenever youre ready! The rangers offered to escort you too. "
 horizontal_alignment = 1
+
+[node name="Recruit" type="Button" parent="Overlay/RangerStop/Center/Rows" unique_id=791185711]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 0
+text = "Ask the ranger to come along?"
 
 [node name="Leave" type="Button" parent="Overlay/RangerStop/Center/Rows" unique_id=973146181]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 focus_mode = 0
-text = "Continue to the Cidery?"
+text = "Continue to the Cidery alone?"
 
 [node name="Results" type="ColorRect" parent="Overlay" unique_id=1220942806]
 visible = false

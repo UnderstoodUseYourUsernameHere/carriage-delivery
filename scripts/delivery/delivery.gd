@@ -10,6 +10,7 @@ var _journey: RoamJourney
 
 @onready var _ranger_stop: ColorRect = $Overlay/RangerStop
 @onready var _ranger_leave: Button = $Overlay/RangerStop/Center/Rows/Leave
+@onready var _ranger_recruit: Button = $Overlay/RangerStop/Center/Rows/Recruit
 
 @onready var _results: ColorRect = $Overlay/Results
 @onready var _result_stats: Label = $Overlay/Results/Center/Rows/Stats
@@ -28,7 +29,8 @@ func _ready() -> void:
 	
 	take_reins.pressed.connect(_set_seat.bind(Seat.DRIVER))
 	return_to_cabin.pressed.connect(_set_seat.bind(Seat.CABIN))
-	_ranger_leave.pressed.connect(_depart_ranger)
+	_ranger_leave.pressed.connect(_depart_ranger.bind(false))
+	_ranger_recruit.pressed.connect(_depart_ranger.bind(true))
 	_retry.pressed.connect(_restart	)
 	
 	_restart()
@@ -131,6 +133,15 @@ func _refresh_hud() -> void:
 		if enemy != null and enemy.is_active():
 			_status.text += " |  Skeleton HP: %d/%d" % [enemy.hp, SkeletonThreat.MAX_HP]
 	
+	if _journey.ranger.aboard:
+		_status.text += "\n Ranger aboard!"
+	
+	if _journey.in_sanctuary():
+		_status.text += "\nThe rangers lantern keeps thieves at bay, youre safe for now."
+		var fleeing := _journey.active_threat
+		if fleeing != null and fleeing.repelled_by == SkeletonThreat.Cause.SANCTUARY:
+			_status.text += "\nThe rangers lantern has driven the clackerin' thieves back!"
+	
 	if _journey.active_threat != null:
 		_status.text += (
 			"\nSkeleton "
@@ -156,9 +167,10 @@ func _show_results() -> void:
 		"Fruit stolen: " + str(_journey.fruit_stolen)
 	])
 	
+	lines.append("Skeletons driven off by the hut: " + str(_journey.hut_repels))
 	_result_stats.text = "\n".join(lines)
 	_results.show()
 
-func _depart_ranger() -> void:
-	if _journey.leave_ranger():
+func _depart_ranger(take_escort: bool) -> void:
+	if _journey.leave_ranger(take_escort):
 		_present()

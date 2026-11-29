@@ -3,6 +3,7 @@ extends RefCounted
 
 enum Flank { LEFT = -1, RIGHT = 1 }
 enum Phase { APPROACH, GRAB, REACH, REPELLED, STOLEN }
+enum Cause { NONE, SWORD, RANGER, SANCTUARY }
 
 const APPROACH_SECONDS := 2.2
 const GRAB_SECONDS := 1.4
@@ -16,6 +17,8 @@ var phase: Phase = Phase.APPROACH
 var resolved_at := -1.0
 var hp := MAX_HP
 var last_hit_at := -INF
+var repelled_by: Cause = Cause.NONE
+
 
 func _init(p_flank: Flank, p_started_at: float) -> void:
 	flank = p_flank
@@ -83,7 +86,7 @@ func exit_progress(now: float) -> float:
 		1.0
 	)
 
-func take_hit(now: float) -> bool:
+func take_hit(now: float, cause: Cause = Cause.SWORD) -> bool:
 	if is_resolved() or now < started_at or now >= steal_at():
 		return false
 	
@@ -93,8 +96,18 @@ func take_hit(now: float) -> bool:
 	if hp == 0:
 		phase = Phase.REPELLED
 		resolved_at = now
+		repelled_by = cause
 	
 	return true 
+
+func drive_off(now: float, cause: Cause) -> bool:
+	if is_resolved():
+		return false
+	
+	phase = Phase.REPELLED
+	resolved_at = now
+	repelled_by = cause
+	return true
 
 func flank_text() -> String:
 	return "LEFT" if flank == Flank.LEFT else "RIGHT"

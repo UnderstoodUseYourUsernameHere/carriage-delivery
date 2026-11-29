@@ -31,6 +31,8 @@ func set_state(current: bool, reached: bool) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if kind == Kind.CHECKPOINT:
+		_draw_sanctuary()
 	draw_circle(Vector2.ZERO, 68.0, CLEARING)
 	
 	if _current:
@@ -102,3 +104,16 @@ func _draw_cidery() -> void:
 		4.5,
 		Color("#5a5551") if _reached else LAMP
 	)
+
+func _draw_sanctuary() -> void:
+	var radius := RoamJourney.SANCTUARY_RADIUS
+	draw_circle(Vector2.ZERO, radius, Color(1.0, 0.82, 0.4, 0.07))
+	
+	var dashes := 48
+	for index in range(0, dashes, 2):
+		var from := TAU * float(index) / float(dashes)
+		draw_arc(Vector2.ZERO, radius, from, from + TAU / float(dashes), 4, LAMP, 3.0, true)
+		for lantern in range(6):
+			var at := Vector2.RIGHT.rotated(TAU * float(lantern) / 6.0) * radius
+			draw_circle(at, 14.0, Color(1.0, 0.72, 0.28, 0.18))
+			draw_circle(at, 4.0, LAMP)
