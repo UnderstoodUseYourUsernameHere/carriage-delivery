@@ -1,3 +1,4 @@
+<img width="952" height="547" alt="Fin2" src="https://github.com/user-attachments/assets/b29f6baf-9004-4412-9817-54dcc924807a" />
 Made in Godot 4
 
 # Carriage Delivery
@@ -8,7 +9,8 @@ Carriage Delivery is a game about hauling a crate of dragon fruit through a fore
 
 ## How to use
 
-Itch demo link: [put your itch link here]
+
+Itch demo link: https://mustardmustard.itch.io/carriagedelivery
 
 Or, you can run it yourself:
 
