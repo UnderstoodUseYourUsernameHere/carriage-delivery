@@ -9,6 +9,7 @@ const WAYPOINT_MAX_RADIUS := 1800.0
 const BORDER_TURN_BAND := 320.0
 const BORDER_TURN_RATE := 2.8
 const CRUISE_SPEED := 150.0
+const ROAD_SPEED_MULT := 1.25
 const TURN_RATE := 1.55
 const OBJECTIVE_MIN_GAP := 1150.0
 
@@ -78,6 +79,7 @@ func step(delta: float, steer: float) -> void:
 	heading = _apply_border_steering(heading, delta)
 	
 	var before := position
+	var speed := CRUISE_SPEED * (ROAD_SPEED_MULT if is_on_road() else 1.0)
 	var proposed := position + Vector2.RIGHT.rotated(heading) * CRUISE_SPEED * delta
 	if layout != null:
 		var max_r := layout.border_radius_at(proposed.angle() + 90.0)
@@ -312,3 +314,6 @@ func _apply_border_steering(current_heading: float, delta: float) -> float:
 	var turn := wrapf(inward - current_heading, -PI, PI)
 	var max_step := BORDER_TURN_RATE * t * t * delta
 	return wrapf(current_heading + clampf(turn, -max_step, max_step), -PI, PI)
+
+func is_on_road() -> bool:
+	return layout != null and layout.is_near_road(position, WorldLayout.ROAD_HALF_WIDTH)

@@ -19,6 +19,9 @@ const KIND_TREE := 0
 const KIND_STONE := 1
 const KIND_LANDMARK := 2
 const LANDMARK_DISTANCE := 3400.0
+const ROAD_VIEW_DISTANCE := 1500.0
+const ROAD_EDGE := Color("#5a4634")
+const ROAD := Color("#7a6248")
 const WOOD_DARK := Color("#49372f")
 const WOOD := Color("#8a6f5e")
 const WOOD_LIGHT := Color("#ae9279")
@@ -50,6 +53,8 @@ func _draw() -> void:
 	var origin: Vector2 = _journey.position
 	var facing := -_journey.heading
 	var bob := 0.0
+	
+	_draw_roads(eye, origin, facing, bob)
 	
 	var queue: Array = []
 	_gather_scenery(queue, eye, origin, facing, bob)
@@ -231,3 +236,101 @@ func _draw_landmark_tag(foot: Vector2, h: float, index: int) -> void:
 	
 	draw_rect(Rect2(at - Vector2(6.0, 13.0), Vector2(width + 12.0, 19.0)), Color(0.07, 0.1, 0.09, 0.6))
 	draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, LAMP)
+
+func _draw_roads(eye: Vector2, origin: Vector2, facing: float, bob: float) -> void:
+	var cos_f := cos(facing)
+	var sin_f := sin(facing)
+	_draw_road_layer(WorldLayout.ROAD_HALF_WIDTH + 9.0, ROAD_EDGE, eye, origin, cos_f, sin_f, bob)
+	_draw_road_layer(WorldLayout.ROAD_HALF_WIDTH, ROAD, eye, origin, cos_f, sin_f, bob)
+
+func _draw_road_layer(
+	half_width: float,
+	base_color: Color,
+	eye: Vector2,
+	origin: Vector2,
+	cos_f: float,
+	sin_f: float,
+	bob: float,
+) -> void:
+	for road in _journey.layout.roads:
+		var count := road.size()
+		if count < 2:
+			continue
+		
+		var prev_left := Vector2.ZERO
+		var prev_right := Vector2.ZERO
+		var has_prev := false
+		
+		for i in count:
+			var a_idx := maxi(i - 1, 0)
+			var b_idx := mini(i + 1, count - 1)
+			var tangent := (road[b_idx] - road[a_idx]).normalized()
+			var offset := tangent.orthogonal() * half_width
+			
+			var curr_left := _to_view(road[i] - offset, origin, cos_f, sin_f)
+			var curr_right := _to_view(road[i] + offset, origin, cos_f, sin_f)
+			
+			if has_prev:
+				var max_x := maxf(maxf(prev_left.x, prev_right.x), maxf(curr_left.x, curr_right.x))
+				var min_x := minf(minf(prev_left.x, prev_right.x), minf(curr_left.x, curr_right.x))
+				if max_x >= NEAR_CLIP and min_x <= ROAD_VIEW_DISTANCE:
+					var clipped := _clip_near_plane([prev_left, prev_right, curr_right, curr_left])
+					if clipped.size() >= 3:
+						_draw_road_quad(clipped, base_color, eye, bob)
+			
+			prev_left = curr_left
+			prev_right = curr_right
+			has_prev = true	
+
+func _to_view(world_point: Vector2, origin: Vector2, cos_f: float, sin_f: float) -> Vector2:
+	var dx := world_point.x - origin.x
+	var dy := world_point.y - origin.y
+	return Vector2(dx * cos_f - dy * sin_f, dx * sin_f + dy * cos_f)
+
+func _clip_near_plane(poly: Array[Vector2]) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var count := poly.size()
+	for i in count:
+		var a := poly[i]
+		var b := poly[(i + 1) % count]
+		var a_in := a.x >= NEAR_CLIP
+		var b_in := b.x >= NEAR_CLIP
+		if a_in:
+			out.append(a)
+		if a_in != b_in:
+			var t := (NEAR_CLIP - a.x) / (b.x - a.x)
+			out.append(a.lerp(b, t))
+	return out
+
+func _draw_road_quad(
+	clipped: Array[Vector2],
+	base_color: Color,
+	eye: Vector2,
+	bob: float 
+) -> void:
+	var screen := PackedVector2Array()
+	screen.resize(clipped.size())
+	var min_sx := INF
+	var max_sx := -INF
+	var depth_sum := 0.0
+	
+	for i in clipped.size():
+		var p := clipped[i]
+		var k := FOCAL / p.x
+		var sx := eye.x + p.y * k
+		var sy := eye.y + EYE_HEIGHT * k + bob
+		screen[i] = Vector2(sx, sy)
+		min_sx = minf(min_sx, sx)
+		max_sx = maxf(max_sx, sx)
+		depth_sum += p.x
+	
+	if max_sx < -40.0 or min_sx > size.x + 40.0:
+		return
+	
+	var avg_depth := depth_sum / float(clipped.size())
+	var tint := base_color
+	tint.a = clampf((ROAD_VIEW_DISTANCE - avg_depth) / FADE_BAND, 0.0, 1.0)
+	if tint.a <= 0.01:
+		return
+	
+	draw_colored_polygon(screen, tint)

@@ -7,6 +7,8 @@ const GROUND := Color("#2f4a33")
 const TREE_DARK := Color("#1d3322")
 const TREE_LIGHT := Color("#29422e")
 const STONE := Color("#a39a88")
+const ROAD_EDGE := Color("#5a4634")
+const ROAD := Color("#7a6248")
 
 
 var _layout: WorldLayout
@@ -22,6 +24,11 @@ func _draw() -> void:
 	if _layout != null:
 		draw_colored_polygon(_layout.border_polygon(96, -120.0), TRANSITION)
 		draw_colored_polygon(_layout.border_polygon(96, 80.0), GROUND)
+		var road_w := WorldLayout.ROAD_HALF_WIDTH * 2.0
+		for road in _layout.roads:
+			draw_polyline(road, ROAD_EDGE, road_w + 14.0, true)
+		for road in _layout.roads:
+			draw_polyline(road, ROAD, road_w, true)
 		for index in _layout.tree_positions.size():
 			var point := _layout.tree_positions[index]
 			var radius := _layout.tree_radii[index]

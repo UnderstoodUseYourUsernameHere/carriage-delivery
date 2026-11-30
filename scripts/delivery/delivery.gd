@@ -121,6 +121,9 @@ func _refresh_hud() -> void:
 	+ "  |  Target " + str(int(_journey.distance_to_target())) + " away" \
 	+ "  |  R: restart!"
 	
+	if _journey.is_on_road():
+		_status.text += "  |  On road (+25% movement speed)"
+	
 	if _seat == Seat.CABIN and not _journey.has_arrived():
 		if _cabin_view.sword_drawn:
 			_status.text += "\nClick skeleton to attack!  |  Right click to stow your sword."
